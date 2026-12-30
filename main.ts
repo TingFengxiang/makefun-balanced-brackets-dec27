@@ -1,36 +1,39 @@
-const { readFileSync } = require('node:fs');
+const { mkdirSync, readdirSync, readFileSync, writeFileSync } = require('node:fs');
 
-const closingFor = new Map([
+const closerByOpener = new Map([
   ['(', ')'],
   ['[', ']'],
   ['{', '}'],
 ]);
-const closers = new Set(closingFor.values());
+const closingBrackets = new Set(closerByOpener.values());
 
 function isBalanced(line) {
-  const expectedClosers = [];
-
-  for (const character of line) {
-    const closer = closingFor.get(character);
+  const expected = [];
+  for (const ch of line) {
+    const closer = closerByOpener.get(ch);
     if (closer !== undefined) {
-      expectedClosers.push(closer);
-    } else if (closers.has(character) && expectedClosers.pop() !== character) {
+      expected.push(closer);
+    } else if (closingBrackets.has(ch) && expected.pop() !== ch) {
       return false;
     }
   }
-
-  return expectedClosers.length === 0;
+  return expected.length === 0;
 }
 
-function checkLines(input) {
-  const lines = input.split('\n');
-  // Drop only the empty field after the last newline, preserving blank lines.
-  if (lines.at(-1) === '') {
-    lines.pop();
-  }
-
-  return lines.map(line => `${isBalanced(line)}\n`).join('');
+function answersFor(text) {
+  const lines = text.split('\n');
+  lines.pop(); // The final LF leaves one extra field.
+  return lines.map(line => isBalanced(line) ? 'true\n' : 'false\n').join('');
 }
 
-const input = readFileSync(0, 'utf8');
-process.stdout.write(checkLines(input));
+function main() {
+  const entries = readdirSync('/input', { withFileTypes: true });
+  const input = entries.find(entry => entry.isFile() && entry.name.endsWith('.in'));
+  if (!input) throw new Error('Missing .in file in /input');
+  const outputName = input.name.replace(/\.in$/, '.out');
+  const text = readFileSync(`/input/${input.name}`, 'utf8');
+  mkdirSync('/output', { recursive: true });
+  writeFileSync(`/output/${outputName}`, answersFor(text));
+}
+
+main();
